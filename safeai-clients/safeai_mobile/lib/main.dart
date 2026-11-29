@@ -58,7 +58,16 @@ class _MyHomePageState extends State<MyHomePage> {
       _counter++;
     });
     final auth = AuthService();
+
+    // Step 5 test: the token expires, then it's refreshed automatically
     await auth.login('emilys', 'emilyspass');
+    await auth.getMe();
+    print('Waiting 70 seconds for the token to expire...');
+    await Future.delayed(const Duration(seconds: 70));
+    await auth.getMe();
+
+    // Step 6 test: after logout, protected requests are refused
+    await auth.logout();
     await auth.getMe();
   }
 
