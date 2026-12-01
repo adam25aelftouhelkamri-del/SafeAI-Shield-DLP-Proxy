@@ -12,7 +12,7 @@
 	<artifactId>safeai-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>safeai-backend</name>
-	<description>Proyecto backend de SafeAI desarrollado con Spring Boot</description>
+	<description>SafeAI Backend project for Spring Boot</description>
 	<url/>
 	<licenses>
 		<license/>
