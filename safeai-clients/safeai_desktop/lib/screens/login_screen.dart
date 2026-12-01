@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safeai_core/safeai_core.dart';
 import 'package:safeai_desktop/screens/dashboard_screen.dart';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -14,6 +15,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // the error message (null = no error)
   String? errorMessage;
+
+  // TODO 1: a bool isLoading, starting at false
+  bool isLoading = false;
 
   final AuthService authService = AuthService();
 
@@ -31,9 +35,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() {
       errorMessage = null;
+      // TODO 2: isLoading becomes true (we start waiting)
+      isLoading = true;
     });
 
     // null = login OK, a String = the error to show
+    await Future.delayed(Duration(seconds: 2));
     String? answer = await authService.login(username, password);
 
     // the screen may have closed while we were waiting
@@ -44,31 +51,33 @@ class _LoginScreenState extends State<LoginScreen> {
     if (answer != null) {
       setState(() {
         errorMessage = answer;
+        // TODO 3: isLoading back to false
+        isLoading = false;
       });
     } else {
-      // US-05 step 3: login OK → now check the role
-      // TODO 1: String? role = ... await the getRole() of authService
-      String? role=await authService.getRole();
+      // login OK → ask the server for the role
+      String? role = await authService.getRole();
 
-      // TODO 2: if the screen is no longer mounted, return
-      if(!mounted){
+      if (!mounted) {
         return;
       }
 
-      // TODO 3: if role is exactly 'admin':
-      //         else:
-      //           a) await authService.logout()   ← a non-admin must not keep the tokens
-      //           b) setState → errorMessage = 'Acceso denegado: solo administradores'
-      if(role=="admin"){
+      // only admins can enter
+      if (role == "admin") {
         print('Admin OK: $username');
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => DashboardScreen(username: username)),
+          MaterialPageRoute(
+            builder: (context) => DashboardScreen(username: username),
+          ),
         );
-      }else{
+      } else {
         setState(() {
-                  errorMessage='Acceso denegado: solo administradores';
-                });
+          errorMessage = 'Acceso denegado: solo administradores';
+          // TODO 4: isLoading back to false
+          isLoading = false;
+        });
+        // a non-admin must not keep the tokens
         await authService.logout();
       }
     }
@@ -85,9 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('SafeAI Shield — Admin'),
-      ),
+      appBar: AppBar(title: const Text('SafeAI Shield — Admin')),
       body: Center(
         child: SizedBox(
           width: 400,
@@ -128,16 +135,20 @@ class _LoginScreenState extends State<LoginScreen> {
               if (errorMessage != null)
                 Text(
                   errorMessage!,
-                  style: const TextStyle(
-                    color: Colors.red,
-                    fontSize: 14,
-                  ),
+                  style: const TextStyle(color: Colors.red, fontSize: 14),
                 ),
               if (errorMessage != null) const SizedBox(height: 16),
 
               ElevatedButton(
-                onPressed: _onLoginPressed,
-                child: const Text('Login'),
+                // TODO 5: if isLoading → null (disabled), otherwise → _onLoginPressed
+                onPressed: isLoading ? null : _onLoginPressed,
+                child: isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Login'),
               ),
             ],
           ),
