@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:safeai_core/safeai_core.dart';
+// TODO 1: import the safeai_core package, to use AuthService
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,8 +17,13 @@ class _LoginScreenState extends State<LoginScreen> {
   // the error message (null = no error)
   String? errorMessage;
 
+  // TODO 2: an AuthService field, to call login()
+  final AuthService authService = AuthService();
+
+
+
   // what happens when the button is pressed
-  void _onLoginPressed() {
+  void _onLoginPressed() async {
     String username = usernameController.text.trim();
     String password = passwordController.text;
 
@@ -30,9 +37,27 @@ class _LoginScreenState extends State<LoginScreen> {
 
     // otherwise → clear the error
     setState(() {
-      errorMessage = null; // CHANGED: null instead of ""
+      errorMessage = null;
     });
-    print('Login pressed: $username');
+
+    // TODO 3: call login() with await, and store its answer in a String? variable
+    String? answer= await authService.login(username, password);
+
+    // TODO 4: if the screen was closed while waiting (!mounted) → stop
+    if(!mounted){
+      return;
+    }
+
+
+    // TODO 5: if the answer is not null → show it as the error (inside setState)
+    //         otherwise → print 'Login OK: <username>' (step 3 will check the role)
+    if(answer!=null){
+      setState(() {
+        errorMessage = answer;
+            });
+    }else{
+      print('Login OK: $username');
+    }
   }
 
   // free the controllers when the screen disappears
@@ -64,16 +89,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 24), // CHANGED: spacing
+              const SizedBox(height: 24),
 
               TextField(
                 controller: usernameController,
                 decoration: const InputDecoration(
                   labelText: 'Username',
-                  border: OutlineInputBorder(), // CHANGED: same border as the password
+                  border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 16), // CHANGED: spacing
+              const SizedBox(height: 16),
 
               TextField(
                 controller: passwordController,
@@ -83,10 +108,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 16), // CHANGED: spacing
+              const SizedBox(height: 16),
 
               // the error, ONLY if there is one
-              if (errorMessage != null) // CHANGED: simpler condition
+              if (errorMessage != null)
                 Text(
                   errorMessage!,
                   style: const TextStyle(
@@ -97,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
               if (errorMessage != null) const SizedBox(height: 16),
 
               ElevatedButton(
-                onPressed: _onLoginPressed, // CHANGED: shorter form
+                onPressed: _onLoginPressed,
                 child: const Text('Login'),
               ),
             ],

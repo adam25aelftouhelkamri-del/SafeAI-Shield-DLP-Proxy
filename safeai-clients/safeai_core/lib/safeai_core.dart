@@ -18,14 +18,16 @@ class AuthService {
   }
 
   // 2. the login method
-  Future<void> login(String username, String password) async {
+  // TODO 1: change the return type: Future<void> → Future<String?>
+  //         (null = success, a String = the error message)
+  Future<String?> login(String username, String password) async {
     try {
       final response = await dio.post(
         'https://dummyjson.com/auth/login',
         data: {
           'username': username,
           'password': password,
-          'expiresInMins': 1, // NEW: back to 1 minute, to test the refresh
+          'expiresInMins': 1,
         },
       );
       print('Status: ${response.statusCode}');
@@ -38,8 +40,25 @@ class AuthService {
         response.data['accessToken'],
         response.data['refreshToken'],
       );
+
+      // TODO 2: everything worked → return null
+      return null;
+
     } on DioException catch (e) {
       print('Error: ${e.response?.statusCode}');
+
+      // TODO 3: choose the message according to what happened, each case ends with a return
+      // - no response at all (e.response == null) → a "can't connect" message
+      if(e.response==null){
+        return "ERROR:CAN T CONNECT";
+      }
+      // - status code 400 or 401 → a "wrong username or password" message
+      else if(e.response!.statusCode==400 ||e.response!.statusCode==401){
+        return "ERROR:WRONG USERNAME OR PASSWORD";
+      }else{
+        return 'Unexpected problem with  ${e.response!.statusCode}';
+      }
+
     }
   }
 
@@ -55,7 +74,7 @@ class AuthService {
     }
   }
 
-  // NEW: logout = empty the safe. Without tokens, no badge → the server answers 401
+  // logout = empty the safe. Without tokens, no badge → the server answers 401
   Future<void> logout() async {
     await tokenStorage.clear();
     print('Logged out: tokens deleted');
