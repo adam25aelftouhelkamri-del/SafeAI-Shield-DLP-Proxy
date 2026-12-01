@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safeai_core/safeai_core.dart';
-// TODO 1: import the safeai_core package, to use AuthService
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -10,24 +9,19 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // two controllers: one for each text field
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
 
   // the error message (null = no error)
   String? errorMessage;
 
-  // TODO 2: an AuthService field, to call login()
   final AuthService authService = AuthService();
 
-
-
-  // what happens when the button is pressed
   void _onLoginPressed() async {
     String username = usernameController.text.trim();
     String password = passwordController.text;
 
-    // if one is empty → show the error and stop
+    // empty field → show the error and stop
     if (username.isEmpty || password.isEmpty) {
       setState(() {
         errorMessage = 'Please fill in all fields';
@@ -35,28 +29,46 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // otherwise → clear the error
     setState(() {
       errorMessage = null;
     });
 
-    // TODO 3: call login() with await, and store its answer in a String? variable
-    String? answer= await authService.login(username, password);
+    // null = login OK, a String = the error to show
+    String? answer = await authService.login(username, password);
 
-    // TODO 4: if the screen was closed while waiting (!mounted) → stop
-    if(!mounted){
+    // the screen may have closed while we were waiting
+    if (!mounted) {
       return;
     }
 
-
-    // TODO 5: if the answer is not null → show it as the error (inside setState)
-    //         otherwise → print 'Login OK: <username>' (step 3 will check the role)
-    if(answer!=null){
+    if (answer != null) {
       setState(() {
         errorMessage = answer;
-            });
-    }else{
-      print('Login OK: $username');
+      });
+    } else {
+      // US-05 step 3: login OK → now check the role
+      // TODO 1: String? role = ... await the getRole() of authService
+      String? role=await authService.getRole();
+
+      // TODO 2: if the screen is no longer mounted, return
+      if(!mounted){
+        return;
+      }
+
+      // TODO 3: if role is exactly 'admin':
+      //         else:
+      //           a) await authService.logout()   ← a non-admin must not keep the tokens
+      //           b) setState → errorMessage = 'Acceso denegado: solo administradores'
+      if(role=="admin"){
+        print('Admin OK: $username');
+
+
+      }else{
+        setState(() {
+                  errorMessage='Acceso denegado: solo administradores';
+                });
+        await authService.logout();
+      }
     }
   }
 
