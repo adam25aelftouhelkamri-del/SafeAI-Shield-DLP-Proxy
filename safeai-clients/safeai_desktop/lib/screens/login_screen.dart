@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:safeai_core/safeai_core.dart';
-
+import 'package:safeai_desktop/screens/dashboard_screen.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -61,8 +61,10 @@ class _LoginScreenState extends State<LoginScreen> {
       //           b) setState → errorMessage = 'Acceso denegado: solo administradores'
       if(role=="admin"){
         print('Admin OK: $username');
-
-
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => DashboardScreen(username: username)),
+        );
       }else{
         setState(() {
                   errorMessage='Acceso denegado: solo administradores';
