@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-
-// TODO 1: import the 4 views, one line each:
+import 'package:safeai_core/safeai_core.dart';
+import 'package:safeai_desktop/screens/login_screen.dart';
 import 'package:safeai_desktop/views/alerts_view.dart';
-import 'package:safeai_desktop/views/users_view.dart';
 import 'package:safeai_desktop/views/rules_view.dart';
+import 'package:safeai_desktop/views/users_view.dart';
 import 'package:safeai_desktop/views/audit_view.dart';
 
 // The class with the data (username). It does not change.
@@ -18,11 +18,10 @@ class DashboardScreen extends StatefulWidget {
 
 // The State: what CAN change (which view is selected)
 class _DashboardScreenState extends State<DashboardScreen> {
-  // TODO 2: an int selectedIndex, starting at 0 (0 = Alertas)
+  // 0 = Alertas, 1 = Reglas, 2 = Usuarios, 3 = Auditoría
   int selectedIndex = 0;
 
-  // TODO 3: a final List<Widget> views with the 4 views IN ORDER:
-  //         AlertsView, RulesView, UsersView, AuditView  (each with const and ())
+  // same order as the menu buttons
   final List<Widget> views = [
     const AlertsView(),
     const RulesView(),
@@ -30,38 +29,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
     const AuditView(),
   ];
 
+  // TODO 3: an AuthService field (same as in LoginScreen)
+  final AuthService authService = AuthService();
+
+  // logout: delete the tokens, then go back to the login screen
+  void _onLogoutPressed() async {
+    // TODO 4: await the logout() of authService
+    await authService.logout();
+
+    // TODO 5: if the screen is no longer mounted → return
+    if (mounted != true) {
+      return;
+    }
+
+    // TODO 6: Navigator.pushReplacement → MaterialPageRoute →
+    //  builder returns const LoginScreen()
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        // TODO 4: title → 'SafeAI Shield — Bienvenido, <username>'
-        //         (remember: widget.username with ${ })
         title: Text('SafeAI Shield — Bienvenido, ${widget.username}'),
       ),
-      // TODO 5: body → show the view at position selectedIndex in the list
-      //         (replace the whole Center below with views[...])
       body: Row(
         children: [
           NavigationRail(
-            // TODO 1: selectedIndex → your selectedIndex
             selectedIndex: selectedIndex,
-
-            // TODO 2: onDestinationSelected → a function (int index) { ... }
-            //         that does setState and puts index into selectedIndex
             onDestinationSelected: (int index) {
               setState(() {
                 selectedIndex = index;
               });
             },
-
-            // TODO 3: labelType → NavigationRailLabelType.all
             labelType: NavigationRailLabelType.all,
-
-            // TODO 4: destinations → const [ ... ] with 4 NavigationRailDestination, SAME ORDER as views:
-            //   Icons.notifications → 'Alertas'
-            //   Icons.rule          → 'Reglas'
-            //   Icons.people        → 'Usuarios'
-            //   Icons.shield        → 'Auditoría'
             destinations: const [
               NavigationRailDestination(
                 icon: Icon(Icons.notifications),
@@ -80,9 +84,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 label: Text('Auditoría'),
               ),
             ],
+            // TODO 7: trailing → an IconButton with:
+            trailing: IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Cerrar sesión',
+              onPressed: _onLogoutPressed,
+            ),
           ),
           const VerticalDivider(width: 1),
-          // TODO 5: Expanded with child: views[selectedIndex]
           Expanded(child: views[selectedIndex]),
         ],
       ),
