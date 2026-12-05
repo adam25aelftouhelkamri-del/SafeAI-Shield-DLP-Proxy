@@ -12,7 +12,6 @@ import java.util.*;
  * Audita el firewall, los puertos abiertos y los permisos de la clave privada,
  * y firma el informe con ECDSA (EC 256 + SHA-256).
  *
- * @author Abdellah El Ftouh El Kamriu
  */
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -22,7 +21,7 @@ public class Main {
         // Comandos de Windows que se ejecutan desde Java
         ProcessBuilder ports = new ProcessBuilder("netstat", "-an");
         ProcessBuilder firewall = new ProcessBuilder("netsh", "advfirewall", "show", "allprofiles", "state");
-        ProcessBuilder fileper = new ProcessBuilder("icacls", keyFilePath);
+        ProcessBuilder filePer = new ProcessBuilder("icacls", keyFilePath);
 
         // ===== 1. FIREWALL =====
         Process processFirewall = firewall.start();
@@ -58,11 +57,11 @@ public class Main {
         }
 
         if (results.size() != 3) {
-            reportLines.add("Firewall: ERROR - could not read firewall state (found " + results.size() + " of 3 profiles)");
+            reportLines.add("Firewall: ERROR - no se pudo leer el estado (encontrados " + results.size() + " de 3 perfiles)");
         } else if (!offProfiles.isEmpty()) {
-            reportLines.add("Firewall: WARNING - profile(s) off: " + String.join(", ", offProfiles));
+            reportLines.add("Firewall: AVISO - perfil(es) desactivado(s): " + String.join(", ", offProfiles));
         } else {
-            reportLines.add("Firewall: OK - all profiles active (Domain, Private, Public)");
+            reportLines.add("Firewall: OK - todos los perfiles activos (Domain, Private, Public)");
         }
 
         // ===== 2. PUERTOS ABIERTOS =====
@@ -90,7 +89,7 @@ public class Main {
             }
 
             if (openPorts.isEmpty()) {
-                reportLines.add("Open ports: ERROR - could not read netstat output (no LISTENING lines found)");
+                reportLines.add("Puertos abiertos: ERROR - no se pudo leer netstat (sin líneas LISTENING)");
             } else {
                 for (String port : openPorts) {
                     if (allowedPorts.contains(port)) {
@@ -100,54 +99,53 @@ public class Main {
                     }
                 }
                 if (notAllowed.isEmpty()) {
-                    reportLines.add("Open ports: OK - open and allowed: " + String.join(", ", allowed));
+                    reportLines.add("Puertos abiertos: OK - abiertos y permitidos: " + String.join(", ", allowed));
                 } else {
-                    reportLines.add("Open ports: WARNING - unexpected ports listening: " + String.join(", ", notAllowed));
+                    reportLines.add("Puertos abiertos: AVISO - puertos no esperados: " + String.join(", ", notAllowed));
                 }
             }
         }
         processPorts.waitFor();
 
         // ===== 3. PERMISOS DE LA CLAVE PRIVADA =====
-        Process processFilePer = fileper.start();
-        List<String> NotAllowedGroups = new ArrayList<>();
+        Process processFilePer = filePer.start();
+        List<String> notAllowedGroups = new ArrayList<>();
         List<String> allowedGroups = new ArrayList<>();   // Solo SYSTEM y Administrators
 
-        try (BufferedReader readerfileper = new BufferedReader(new InputStreamReader(processFilePer.getInputStream()))) {
+        try (BufferedReader readerFilePer = new BufferedReader(new InputStreamReader(processFilePer.getInputStream()))) {
             String line;
 
-            while ((line = readerfileper.readLine()) != null) {
+            while ((line = readerFilePer.readLine()) != null) {
                 String trimmed = line.trim();
                 int pos = trimmed.lastIndexOf(":");             // Ej.: "BUILTIN\Users:(I)(RX)"
                 if (pos == -1) continue;
                 String permission = trimmed.substring(0, pos);
+                String name = permission.substring(permission.lastIndexOf("\\") + 1);
                 if (permission.endsWith("Administrators") || permission.endsWith("SYSTEM")) {
-                    String name = permission.substring(permission.lastIndexOf("\\") + 1);
                     allowedGroups.add(name);
                 } else {
-                    String name = permission.substring(permission.lastIndexOf("\\") + 1);
-                    NotAllowedGroups.add(name);
+                    notAllowedGroups.add(name);
                 }
             }
 
-            if (NotAllowedGroups.isEmpty() && allowedGroups.isEmpty()) {
-                reportLines.add("File permissions: ERROR - file not found: " + keyFilePath);
+            if (notAllowedGroups.isEmpty() && allowedGroups.isEmpty()) {
+                reportLines.add("Permisos del archivo: ERROR - archivo no encontrado: " + keyFilePath);
+            } else if (!notAllowedGroups.isEmpty()) {
+                reportLines.add("Permisos del archivo: AVISO - acceso demasiado amplio: " + String.join(", ", notAllowedGroups));
             } else {
-                if (!NotAllowedGroups.isEmpty()) {
-                    reportLines.add("File permissions: WARNING - too broad access: " + String.join(", ", NotAllowedGroups));
-                } else {
-                    reportLines.add("File permissions: OK - only SYSTEM and Administrators have access");
-                }
+                reportLines.add("Permisos del archivo: OK - solo SYSTEM y Administrators tienen acceso");
             }
         }
         processFilePer.waitFor();
 
         // ===== 4. INFORME =====
-        String report = "=== SafeAI Shield - NIST CSF Audit Report ===\n" + "Date: " + LocalDateTime.now().withNano(0) + "\n" + String.join("\n", reportLines);
+        String report = "=== SafeAI Shield - Informe de auditoría NIST CSF ===\n"
+                + "Fecha: " + LocalDateTime.now().withNano(0) + "\n"
+                + String.join("\n", reportLines);
         System.out.println(report);
 
         // ===== 5. FIRMA DIGITAL =====
-        System.out.println("\n===== SIGNATURE =====");
+        System.out.println("\n===== FIRMA =====");
 
         // Par de claves EC de 256 bits (nuevo en cada ejecución)
         KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
@@ -168,30 +166,28 @@ public class Main {
         String publicKeyB64 = b64.encodeToString(publicKey.getEncoded());
         String signatureB64 = b64.encodeToString(signature);
 
-        System.out.println("Algorithm : SHA256withECDSA (EC 256)");
-        System.out.println("Public key: " + publicKeyB64);
-        System.out.println("Signature : " + signatureB64);
+        System.out.println("Algoritmo    : SHA256withECDSA (EC 256)");
+        System.out.println("Clave pública: " + publicKeyB64);
+        System.out.println("Firma        : " + signatureB64);
 
         // Verificar con la clave pública
         Signature verifier = Signature.getInstance("SHA256withECDSA");
         verifier.initVerify(publicKey);
         verifier.update(data);
-        System.out.println("Verified  : " + verifier.verify(signature));
+        System.out.println("Verificada   : " + verifier.verify(signature));
 
-        // Simular manipulación: alguien oculta un WARNING
-        String tampered = report.replace("WARNING", "OK");
+        // Simular manipulación: alguien oculta un AVISO
+        String tampered = report.replace("AVISO", "OK");
         Signature verifierTampered = Signature.getInstance("SHA256withECDSA");
         verifierTampered.initVerify(publicKey);
         verifierTampered.update(tampered.getBytes(StandardCharsets.UTF_8));
-        System.out.println("Tampered  : " + verifierTampered.verify(signature));
+        System.out.println("Manipulada   : " + verifierTampered.verify(signature));
 
         // ===== 6. GUARDAR =====
         Path outDir = Path.of("C:\\dev\\audit-test");
         Files.writeString(outDir.resolve("audit-report.txt"), report, StandardCharsets.UTF_8);
         Files.writeString(outDir.resolve("audit-report.sig"), signatureB64);
         Files.writeString(outDir.resolve("public-key.txt"), publicKeyB64);
-        System.out.println("Saved in  : " + outDir);
-
-
+        System.out.println("Guardado en  : " + outDir);
     }
 }
