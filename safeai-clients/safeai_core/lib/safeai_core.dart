@@ -4,6 +4,7 @@ import 'src/auth_interceptor.dart';
 
 export 'src/token_storage.dart';
 
+// Servicio de autenticación compartido por las apps móvil y de escritorio
 class AuthService {
   final Dio dio = Dio();
   final TokenStorage tokenStorage = TokenStorage();
@@ -13,7 +14,7 @@ class AuthService {
     dio.interceptors.add(authInterceptor);
   }
 
-  // null = success, a String = the error message to show
+  // null = éxito; un String = el mensaje de error que se muestra
   Future<String?> login(String username, String password) async {
     try {
       final response = await dio.post(
@@ -24,12 +25,13 @@ class AuthService {
           'expiresInMins': 1,
         },
       );
-      print('Status: ${response.statusCode}');
-      // never print the full tokens, only the first 20 characters
-      String resultAccess = response.data['accessToken'].substring(0, 20);
-      String resultRefresh = response.data['refreshToken'].substring(0, 20);
-      print('Access Token (20C): $resultAccess');
-      print('Refresh Token (20C): $resultRefresh');
+      print('Estado: ${response.statusCode}');
+
+      // nunca imprimir los tokens completos, solo 20 caracteres
+      String accessPreview = response.data['accessToken'].substring(0, 20);
+      String refreshPreview = response.data['refreshToken'].substring(0, 20);
+      print('Token de acceso (20c): $accessPreview');
+      print('Token de refresco (20c): $refreshPreview');
 
       await tokenStorage.saveTokens(
         response.data['accessToken'],
@@ -39,51 +41,32 @@ class AuthService {
     } on DioException catch (e) {
       print('Error: ${e.response?.statusCode}');
       if (e.response == null) {
-        return "ERROR:CAN T CONNECT";
+        return 'No se puede conectar con el servidor';
       } else if (e.response!.statusCode == 400 || e.response!.statusCode == 401) {
-        return "ERROR:WRONG USERNAME OR PASSWORD";
+        return 'Usuario o contraseña incorrectos';
       } else {
-        return 'Unexpected problem with ${e.response!.statusCode}';
+        return 'Error inesperado (código ${e.response!.statusCode})';
       }
     }
   }
 
-  Future<void> getMe() async {
-    try {
-      final response = await dio.get('https://dummyjson.com/auth/me');
-      print('Name: ${response.data['firstName']}');
-      print('Status: ${response.statusCode}');
-    } on DioException catch (e) {
-      print('Error: ${e.response?.statusCode}');
-    }
-  }
-
-  // US-05 step 3: ask the server who is logged in and return their role
-  // null = we couldn't find out → the screen must treat it as "no access"
+  // Pide al servidor quién ha iniciado sesión y devuelve su rol.
+  // null = no se pudo saber → la pantalla lo trata como "sin acceso"
   Future<String?> getRole() async {
     try {
-      // TODO 1: GET 'https://dummyjson.com/auth/me' with dio
       final response = await dio.get('https://dummyjson.com/auth/me');
-
-      // TODO 2: take 'role' from response.data and cast it with as String?
       String? role = response.data['role'] as String?;
-
-      // TODO 3: print the role (not secret, OK to print)
-      print("Role: $role");
-
-      // TODO 4: return the role
+      print('Rol: $role');
       return role;
     } on DioException catch (e) {
-      // TODO 5: print the error status code (like in getMe)
       print('Error: ${e.response?.statusCode}');
-      // TODO 6: return null
       return null;
     }
   }
 
-  // logout = empty the safe. Without tokens, no badge → the server answers 401
+  // Cerrar sesión: borra los tokens; sin token, el servidor responde 401
   Future<void> logout() async {
     await tokenStorage.clear();
-    print('Logged out: tokens deleted');
+    print('Sesión cerrada: tokens eliminados');
   }
 }
