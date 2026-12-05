@@ -6,7 +6,7 @@ import 'package:safeai_desktop/views/rules_view.dart';
 import 'package:safeai_desktop/views/users_view.dart';
 import 'package:safeai_desktop/views/audit_view.dart';
 
-// The class with the data (username). It does not change.
+// Pantalla principal del administrador: menú lateral + vista central
 class DashboardScreen extends StatefulWidget {
   final String username;
 
@@ -16,12 +16,11 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-// The State: what CAN change (which view is selected)
 class _DashboardScreenState extends State<DashboardScreen> {
   // 0 = Alertas, 1 = Reglas, 2 = Usuarios, 3 = Auditoría
   int selectedIndex = 0;
 
-  // same order as the menu buttons
+  // mismo orden que los botones del menú
   final List<Widget> views = [
     const AlertsView(),
     const RulesView(),
@@ -29,21 +28,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     const AuditView(),
   ];
 
-  // TODO 3: an AuthService field (same as in LoginScreen)
   final AuthService authService = AuthService();
 
-  // logout: delete the tokens, then go back to the login screen
+  // borra los tokens y vuelve al login (sin poder volver atrás)
   void _onLogoutPressed() async {
-    // TODO 4: await the logout() of authService
     await authService.logout();
 
-    // TODO 5: if the screen is no longer mounted → return
-    if (mounted != true) {
+    if (!mounted) {
       return;
     }
 
-    // TODO 6: Navigator.pushReplacement → MaterialPageRoute →
-    //  builder returns const LoginScreen()
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (context) => const LoginScreen()),
@@ -84,7 +78,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 label: Text('Auditoría'),
               ),
             ],
-            // TODO 7: trailing → an IconButton with:
             trailing: IconButton(
               icon: const Icon(Icons.logout),
               tooltip: 'Cerrar sesión',
