@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:safeai_core/safeai_core.dart';
 import 'package:safeai_mobile/screens/chat_screen.dart';
 
-// TODO 5 (step 4): import the chat screen when it exists
-
+// Pantalla de login del empleado: valida el correo antes de llamar a la API
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -15,14 +14,13 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
-  // the error message (null = no error)
+  // mensaje de error (null = sin error)
   String? errorMessage;
   bool isLoading = false;
 
   final AuthService authService = AuthService();
 
-  // TODO 1: a function bool _isValidEmail(String email)
-  //         that returns true if the email has a valid format (see RegExp explanation)
+  // formato mínimo: texto + @ + texto + . + texto (sin espacios)
   bool _isValidEmail(String email) {
     return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
   }
@@ -31,7 +29,6 @@ class _LoginScreenState extends State<LoginScreen> {
     String email = emailController.text.trim();
     String password = passwordController.text;
 
-    // empty field → show the error and stop
     if (email.isEmpty || password.isEmpty) {
       setState(() {
         errorMessage = 'Rellena todos los campos';
@@ -39,8 +36,6 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // TODO 2: if the email is NOT valid (use _isValidEmail with !)
-    //         → setState errorMessage = 'Formato de correo no válido', then return
     if (!_isValidEmail(email)) {
       setState(() {
         errorMessage = 'Formato de correo no válido';
@@ -53,9 +48,10 @@ class _LoginScreenState extends State<LoginScreen> {
       isLoading = true;
     });
 
-    // null = login OK, a String = the error to show
+    // null = login correcto; un String = el error que se muestra
     String? answer = await authService.login(email, password);
 
+    // la pantalla puede haberse cerrado mientras se esperaba
     if (!mounted) {
       return;
     }
@@ -65,17 +61,18 @@ class _LoginScreenState extends State<LoginScreen> {
         errorMessage = answer;
         isLoading = false;
       });
-    } else {
-      // login OK → any employee can enter (no role check here)
-      print('Login OK: $email');
-      // TODO 6 (step 4): Navigator.pushReplacement → ChatScreen
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => ChatScreen(email: email)),
-      );
+      return;
     }
+
+    // cualquier empleado puede entrar: aquí no se comprueba el rol
+    print('Login correcto: $email');
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => ChatScreen(email: email)),
+    );
   }
 
+  // liberar los controladores cuando la pantalla desaparece
   @override
   void dispose() {
     emailController.dispose();
@@ -106,7 +103,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
               TextField(
                 controller: emailController,
-                // TODO 3: keyboardType → TextInputType.emailAddress
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(
                   labelText: 'Correo electrónico',
@@ -125,6 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 16),
 
+              // el error, solo si hay uno
               if (errorMessage != null)
                 Text(
                   errorMessage!,
@@ -132,17 +129,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               if (errorMessage != null) const SizedBox(height: 16),
 
-              // TODO 4: make the button full width → wrap it in SizedBox(width: double.infinity, child: ...)
+              // botón a todo el ancho, más fácil de pulsar en el móvil
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: isLoading ? null : _onLoginPressed,
                   child: isLoading
                       ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                       : const Text('Entrar'),
                 ),
               ),
